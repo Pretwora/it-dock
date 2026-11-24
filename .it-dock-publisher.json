@@ -1,0 +1,18 @@
+{
+  "site": "appgprj_6b0552a56b8c81918850c30f43fa80c2",
+  "files": [
+    ".nojekyll",
+    "assets/business.svg",
+    "assets/mark.svg",
+    "assets/personal.svg",
+    "assets/sculpture.webp",
+    "assets/site.css",
+    "assets/site.js",
+    "assets/tokens.css",
+    "index.html",
+    "services/index.html",
+    "system/IT-Dock-Design-System.pdf",
+    "system/index.html",
+    "system/tokens.json"
+  ]
+}
