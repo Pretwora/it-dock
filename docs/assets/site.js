@@ -51,23 +51,33 @@ if (tabs.length) {
 const brief = document.querySelector("#brief");
 const form = document.querySelector("#brief-form");
 const result = document.querySelector("#brief-result");
-const task = document.querySelector("#task");
 const error = document.querySelector("#brief-error");
-const preview = document.querySelector("#brief-preview");
-const copyStatus = document.querySelector("#copy-status");
 const art = document.querySelector("#art-dialog");
+const submit = form.querySelector('button[type="submit"]');
+submit.disabled = false;
+const fields = [form.elements.namedItem("name"), form.elements.email, form.elements.task];
+let draftKey = "";
+let requestId = "";
+
+function setFieldError(field, message) {
+  document.getElementById(field.getAttribute("aria-describedby")).textContent = message;
+  if (message) field.setAttribute("aria-invalid", "true");
+  else field.removeAttribute("aria-invalid");
+}
+
 function showEditor() {
   result.hidden = true;
   form.hidden = false;
   error.textContent = "";
-  task.removeAttribute("aria-invalid");
-  copyStatus.textContent = "";
+  fields.forEach(field => setFieldError(field, ""));
 }
 document.querySelectorAll("[data-brief]").forEach(button => button.addEventListener("click", () => {
   setMenu(false);
-  const preferred = button.dataset.brief || document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("aria-controls");
-  if (preferred) form.elements.who.value = preferred;
-  showEditor();
+  if (!submit.disabled) {
+    const preferred = button.dataset.brief || document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("aria-controls");
+    if (preferred) form.elements.who.value = preferred;
+    showEditor();
+  }
   brief.showModal();
 }));
 document.querySelector("[data-art]")?.addEventListener("click", () => art.showModal());
@@ -77,41 +87,58 @@ document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("c
   const box = dialog.getBoundingClientRect();
   if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
 }));
-task.addEventListener("input", () => {
-  if (task.value.trim()) { task.removeAttribute("aria-invalid"); error.textContent = ""; }
-});
-form.addEventListener("submit", event => {
+fields.forEach(field => field.addEventListener("input", () => setFieldError(field, "")));
+form.addEventListener("submit", async event => {
   event.preventDefault();
-  const body = task.value.trim();
-  if (!body) {
-    task.setAttribute("aria-invalid", "true");
-    error.textContent = "Опишите задачу хотя бы в нескольких словах.";
-    task.focus();
+  if (submit.disabled) return;
+  error.textContent = "";
+  const [name, email, task] = fields;
+  const warnings = [
+    !name.value.trim() ? "Укажите ваше имя." : "",
+    !email.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value) ? "Укажите email, например name@example.com." : "",
+    !task.value.trim() ? "Опишите задачу." : "",
+  ];
+  fields.forEach((field, index) => setFieldError(field, warnings[index]));
+  const invalid = warnings.findIndex(Boolean);
+  if (invalid !== -1) {
+    fields[invalid].focus();
     return;
   }
-  const who = form.elements.who.value === "business" ? "Для компании" : "Для себя";
-  preview.textContent = ["IT Dock · Бриф", who, "", body].join("\n");
-  form.hidden = true;
-  result.hidden = false;
-  document.querySelector("#download-brief").focus();
-});
-document.querySelector("#edit-brief").addEventListener("click", () => { showEditor(); task.focus(); });
-document.querySelector("#download-brief").addEventListener("click", () => {
-  const blob = new Blob(["\uFEFF", preview.textContent], {type:"text/plain;charset=utf-8"});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = "IT-Dock-brief.txt"; document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1200);
-});
-document.querySelector("#copy-brief").addEventListener("click", async () => {
+  if (!form.dataset.endpoint) {
+    error.textContent = "Отправка заявок пока недоступна.";
+    return;
+  }
+  const data = { who: form.elements.who.value, name: name.value.trim(), email: email.value.trim(), task: task.value.trim() };
+  const key = JSON.stringify(data);
+  if (draftKey !== key) {
+    requestId = crypto.randomUUID();
+    draftKey = key;
+  }
+  submit.disabled = true;
+  submit.textContent = "Отправляем…";
+  fields.forEach(field => { field.readOnly = true; });
   try {
-    await navigator.clipboard.writeText(preview.textContent);
-    copyStatus.textContent = "Бриф скопирован.";
+    const response = await fetch(form.dataset.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, id: requestId }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (response.status === 429) {
+      error.textContent = "Сейчас поступает много заявок. Попробуйте отправить чуть позже.";
+      return;
+    }
+    if (response.status !== 202 || !(await response.json()).accepted) throw new Error("Request not accepted");
+    form.reset();
+    draftKey = "";
+    form.hidden = true;
+    result.hidden = false;
+    if (brief.open) document.querySelector("#brief-confirmation").focus();
   } catch {
-    const range = document.createRange();
-    range.selectNodeContents(preview);
-    const selection = getSelection();
-    selection.removeAllRanges(); selection.addRange(range);
-    copyStatus.textContent = "Текст выделен. Выберите «Копировать» в меню устройства.";
+    error.textContent = "Не удалось подтвердить отправку. Ваш текст на месте. Попробуйте ещё раз.";
+  } finally {
+    fields.forEach(field => { field.readOnly = false; });
+    submit.disabled = false;
+    submit.textContent = "Отправить";
   }
 });
