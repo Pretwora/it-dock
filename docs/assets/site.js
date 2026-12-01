@@ -18,7 +18,7 @@ document.addEventListener("keydown", event => {
 document.addEventListener("click", event => {
   if (!menu.hidden && !event.target.closest(".topbar")) setMenu(false);
 });
-matchMedia("(min-width:840px)").addEventListener("change", event => { if (event.matches) setMenu(false); });
+matchMedia("(min-width:940px)").addEventListener("change", event => { if (event.matches) setMenu(false); });
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 function selectAudience(who, updateAddress) {
@@ -55,7 +55,7 @@ const error = document.querySelector("#brief-error");
 const art = document.querySelector("#art-dialog");
 const submit = form.querySelector('button[type="submit"]');
 submit.disabled = false;
-const fields = [form.elements.namedItem("name"), form.elements.email, form.elements.task];
+const fields = ["brief-name", "brief-email", "task"].map(id => document.getElementById(id));
 let draftKey = "";
 let requestId = "";
 
