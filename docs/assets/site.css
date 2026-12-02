@@ -67,6 +67,23 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
   #brief[open] { animation: brief-open 210ms var(--ease); }
   #brief[open]::backdrop { animation: brief-backdrop 210ms var(--ease); }
   .step-icon { transition: transform var(--normal) var(--ease); }
+  @supports selector(::details-content) and (transition-behavior: allow-discrete) {
+    .step::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0.45;
+      transition: grid-template-rows 280ms var(--ease), opacity 220ms var(--ease),
+        content-visibility 280ms allow-discrete;
+    }
+    .step[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .step-content { min-block-size: 0; overflow: hidden; }
+  }
+  @supports not (selector(::details-content) and (transition-behavior: allow-discrete)) {
+    .step[open] .step-content { animation: step-text-enter 220ms var(--ease); }
+  }
   .card-art { transition: transform 280ms var(--ease); }
   .aud-card:focus-visible .card-art { transform: translate(-5px, -4px); }
   @media (hover: hover) and (pointer: fine) {
@@ -87,6 +104,11 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 @keyframes brief-backdrop {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes step-text-enter {
+  from { opacity: 0.45; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .telegram-icon {
