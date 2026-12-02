@@ -81,6 +81,66 @@ document.querySelectorAll("[data-brief]").forEach(button => button.addEventListe
   brief.showModal();
 }));
 document.querySelector("[data-art]")?.addEventListener("click", () => art.showModal());
+
+const replay = document.querySelector("[data-art-replay]");
+if (replay && "IntersectionObserver" in window) {
+  const panel = replay.closest(".art-panel");
+  const artwork = panel.querySelector(".hero-img");
+  const motion = panel.querySelector(".art-motion");
+  const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  const introKey = "itdock:art-intro";
+  let seen = true;
+  let inView = false;
+  let preparing = false;
+
+  try { seen = sessionStorage.getItem(introKey) === "played"; } catch {}
+
+  const stop = () => {
+    panel.classList.remove("is-playing");
+    replay.removeAttribute("aria-disabled");
+  };
+  const play = async () => {
+    if (preference.matches || preparing || panel.classList.contains("is-playing")) return;
+    preparing = true;
+    replay.setAttribute("aria-disabled", "true");
+    try {
+      await artwork.decode();
+      if (preference.matches || !inView || document.hidden) {
+        stop();
+        return;
+      }
+      panel.classList.add("is-playing");
+      seen = true;
+      try { sessionStorage.setItem(introKey, "played"); } catch {}
+    } catch {
+      stop();
+    } finally {
+      preparing = false;
+    }
+  };
+  const maybePlay = () => {
+    if (inView && !seen && !document.hidden) void play();
+  };
+
+  replay.addEventListener("click", play);
+  motion.addEventListener("animationend", event => {
+    if (event.target === motion && event.animationName === "art-sequence") stop();
+  });
+  const updatePreference = () => {
+    replay.hidden = preference.matches;
+    if (preference.matches) stop();
+    else maybePlay();
+  };
+  updatePreference();
+  preference.addEventListener("change", updatePreference);
+  document.addEventListener("visibilitychange", maybePlay);
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+    maybePlay();
+  }, { threshold: 0.25 });
+  observer.observe(panel);
+}
+
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
 document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("click", event => {
   if (event.target !== dialog) return;
