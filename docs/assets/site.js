@@ -86,17 +86,17 @@ const replay = document.querySelector("[data-art-replay]");
 if (replay && "IntersectionObserver" in window) {
   const panel = replay.closest(".art-panel");
   const artwork = panel.querySelector(".hero-img");
-  const motion = panel.querySelector(".art-motion");
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
-  const introKey = "itdock:art-intro";
+  const introKey = panel.dataset.introKey;
   let seen = true;
   let inView = false;
   let preparing = false;
 
   try { seen = sessionStorage.getItem(introKey) === "played"; } catch {}
+  panel.classList.add("motion-ready");
 
   const stop = () => {
-    panel.classList.remove("is-playing");
+    panel.classList.remove("intro-pending", "is-playing", "is-first");
     replay.removeAttribute("aria-disabled");
   };
   const play = async () => {
@@ -109,6 +109,8 @@ if (replay && "IntersectionObserver" in window) {
         stop();
         return;
       }
+      panel.classList.toggle("is-first", panel.classList.contains("intro-pending"));
+      panel.classList.remove("intro-pending");
       panel.classList.add("is-playing");
       seen = true;
       try { sessionStorage.setItem(introKey, "played"); } catch {}
@@ -123,8 +125,8 @@ if (replay && "IntersectionObserver" in window) {
   };
 
   replay.addEventListener("click", play);
-  motion.addEventListener("animationend", event => {
-    if (event.target === motion && event.animationName === "art-sequence") stop();
+  artwork.addEventListener("animationend", event => {
+    if (event.animationName === "art-photo") stop();
   });
   const updatePreference = () => {
     replay.hidden = preference.matches;
