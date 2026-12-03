@@ -225,7 +225,7 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
   display: grid;
   gap: 10px;
   padding: 16px;
-  width: 205px;
+  width: 224px;
   background: #ffffffed;
   border: 1px solid #ffffff;
   border-radius: 13px;
@@ -262,7 +262,7 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 }
 
 .floating-task strong {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -.035em;
 }
@@ -270,7 +270,7 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 .float-reply {
   background: var(--tint);
   border-radius: 8px 8px 2px 8px;
-  font-size: 12px;
+  font-size: 13px;
   padding: 9px 10px;
   justify-self: end;
   max-width: 95%;
@@ -278,7 +278,7 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 }
 
 .float-result {
-  font-size: 11px;
+  font-size: 12px;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -309,7 +309,7 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 .task-onboarding {
   bottom: -16px;
   left: 24px;
-  width: 192px;
+  width: 210px;
   --tilt: -4deg;
 }
 
@@ -710,7 +710,8 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 
 .task-universe {
   min-height: 0;
-  width: 100%;
+  width: 95%;
+  justify-self: center;
   align-self: center;
 }
 
@@ -913,25 +914,33 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
 .demo-choice:focus-visible, .demo-next:focus-visible { outline-offset: 3px; }
 
 @media (max-width: 1100px) {
-  .floating-task { width: 175px; padding: 13px; gap: 8px; }
-  .floating-task strong { font-size: 15px; }
+  .floating-task { width: 192px; padding: 13px; gap: 8px; }
+  .floating-task strong { font-size: 16px; }
   .task-laptop { left: -12px; }
 }
 @media (min-width: 720px) and (max-width: 1000px) {
   .hero.hero-broad h1 { font-size: clamp(34px, 4.7vw, 48px); }
+  .floating-task { width: clamp(178px, 57%, 192px); --tilt: -2deg; }
+  .task-laptop { left: -36px; top: -8px; }
+  .task-network { right: -27px; --tilt: 2deg; }
+  .task-onboarding { left: -32px; bottom: -29px; }
   .direction-card { padding: 23px; }
   .service-detail { gap: 32px; }
   .scenario-layout { padding: 28px; gap: 28px; }
+}
+@media (max-width: 799px) {
+  .floating-task { padding: 10px; gap: 7px; }
+  .floating-task strong { font-size: 14px; }
+  .float-reply { font-size: 11px; padding: 7px 8px; }
+  .float-result { font-size: 11px; }
 }
 @media (max-width: 719px) {
   .hero-broad .hero-grid { padding-block: 30px 38px; gap: 26px; }
   .hero.hero-broad h1 { font-size: clamp(33px, 10.1vw, 58px); }
   .hero-broad .hero-copy > p { font-size: 16px; }
-  .task-universe { height: 325px; aspect-ratio: auto; margin: 0 0 10px; }
+  .task-universe { width: 96%; height: 312px; aspect-ratio: auto; margin: 0 0 10px; }
   .task-universe .hero-img, .orbit-track { border-radius: 16px; }
-  .floating-task { width: min(162px, 54%); padding: 10px; gap: 7px; }
-  .floating-task strong { font-size: 14px; }
-  .float-reply { font-size: 11px; padding: 7px 8px; }
+  .floating-task { width: min(178px, 55%); }
   .task-laptop { left: 3px; top: 10px; }
   .task-network { right: 4px; top: 42%; }
   .task-onboarding { left: 7px; bottom: -8px; }
@@ -956,5 +965,10 @@ textarea,.demo-input{width:100%;border:1px solid var(--field-border);border-radi
   .replay-demo { margin-left: 0; }
   .support-top, .support-bottom { padding-inline: 14px; }
   .demo-conversation, .demo-outcome, .demo-controls { padding-inline: 14px; }
+}
+@media (max-width: 419px) {
+  .floating-task { width: min(178px, 56%); --tilt: -1deg; }
+  .task-laptop, .task-onboarding { left: -16px; }
+  .task-network { right: -16px; --tilt: 1deg; }
 }
 
