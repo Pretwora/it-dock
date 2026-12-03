@@ -20,33 +20,9 @@ document.addEventListener("click", event => {
 });
 matchMedia("(min-width:940px)").addEventListener("change", event => { if (event.matches) setMenu(false); });
 
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-function selectAudience(who, updateAddress) {
-  tabs.forEach(tab => {
-    const active = tab.getAttribute("aria-controls") === who;
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
-    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
-  });
-  if (updateAddress) {
-    const address = new URL(location.href);
-    address.searchParams.set("audience", who);
-    history.replaceState(null, "", address);
-  }
-}
-if (tabs.length) {
-  selectAudience(new URLSearchParams(location.search).get("audience") === "business" ? "business" : "personal", false);
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => selectAudience(tab.getAttribute("aria-controls"), true));
-    tab.addEventListener("keydown", event => {
-      const target = {ArrowRight:(index + 1) % tabs.length, ArrowLeft:(index - 1 + tabs.length) % tabs.length, Home:0, End:tabs.length - 1}[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      tabs[target].click();
-      tabs[target].focus();
-    });
-  });
-}
+const urlParams = new URLSearchParams(location.search);
+const audienceParam = urlParams.get("audience");
+const preferredAudience = ["personal", "business"].includes(audienceParam) ? audienceParam : "";
 
 const brief = document.querySelector("#brief");
 const form = document.querySelector("#brief-form");
@@ -58,6 +34,7 @@ submit.disabled = false;
 const fields = ["brief-name", "brief-email", "task"].map(id => document.getElementById(id));
 let draftKey = "";
 let requestId = "";
+let exampleDraft = "";
 
 function setFieldError(field, message) {
   document.getElementById(field.getAttribute("aria-describedby")).textContent = message;
@@ -71,14 +48,25 @@ function showEditor() {
   error.textContent = "";
   fields.forEach(field => setFieldError(field, ""));
 }
-document.querySelectorAll("[data-brief]").forEach(button => button.addEventListener("click", () => {
+function openBrief({ audience = "", service = "", template = "" } = {}) {
   setMenu(false);
   if (!submit.disabled) {
-    const preferred = button.dataset.brief || document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("aria-controls");
-    if (preferred) form.elements.who.value = preferred;
+    const task = fields[2];
+    if (!template || !task.value.trim() || task.value === exampleDraft) {
+      if (audience || preferredAudience) form.elements.who.value = audience || preferredAudience;
+      if (service) form.elements.service.value = service;
+      if (template) {
+        task.value = template;
+        exampleDraft = template;
+      }
+    }
     showEditor();
   }
   brief.showModal();
+}
+
+document.querySelectorAll("[data-brief]").forEach(button => button.addEventListener("click", () => {
+  openBrief({ audience: button.dataset.brief, service: button.dataset.service });
 }));
 document.querySelector("[data-art]")?.addEventListener("click", () => art.showModal());
 
@@ -109,7 +97,13 @@ form.addEventListener("submit", async event => {
     error.textContent = "Отправка заявок пока недоступна.";
     return;
   }
-  const data = { who: form.elements.who.value, name: name.value.trim(), email: email.value.trim(), task: task.value.trim() };
+  const data = {
+    who: form.elements.who.value,
+    service: form.elements.service.value,
+    name: name.value.trim(),
+    email: email.value.trim(),
+    task: task.value.trim(),
+  };
   const key = JSON.stringify(data);
   if (draftKey !== key) {
     requestId = crypto.randomUUID();
@@ -132,6 +126,7 @@ form.addEventListener("submit", async event => {
     if (response.status !== 202 || !(await response.json()).accepted) throw new Error("Request not accepted");
     form.reset();
     draftKey = "";
+    exampleDraft = "";
     form.hidden = true;
     result.hidden = false;
     if (brief.open) document.querySelector("#brief-confirmation").focus();
@@ -143,3 +138,127 @@ form.addEventListener("submit", async event => {
     submit.textContent = "Отправить";
   }
 });
+
+const scenarioSource = document.querySelector("#scenario-data");
+if (scenarioSource) {
+  const scenarios = JSON.parse(scenarioSource.textContent);
+  const tabs = Array.from(document.querySelectorAll("[data-scenario]"));
+  const stages = Array.from(document.querySelectorAll("[data-stage]"));
+  const panel = document.querySelector("#scenario-panel");
+  const audience = document.querySelector("#scenario-audience");
+  const title = document.querySelector("#scenario-title");
+  const description = document.querySelector("#scenario-description");
+  const conversation = document.querySelector("#demo-conversation");
+  const outcome = document.querySelector("#demo-outcome");
+  const controls = document.querySelector("#demo-controls");
+  let current = "mobile";
+  let stage = 0;
+  let choice = 0;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function message(type, text) {
+    const item = element("div", `chat-message ${type}`);
+    item.append(element("small", "", type === "client" ? "Вы" : "IT Dock"), element("p", "", text));
+    return item;
+  }
+
+  function demoButton(className, label, action) {
+    const button = element("button", className, label);
+    button.type = "button";
+    button.addEventListener("click", action);
+    controls.append(button);
+  }
+
+  function renderExample(moveFocus = false) {
+    const scenario = scenarios[current];
+    const answer = scenario.choices[choice];
+    tabs.forEach(tab => {
+      const selected = tab.dataset.scenario === current;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", `scenario-${current}`);
+    audience.textContent = scenario.audience;
+    title.textContent = scenario.title;
+    description.textContent = scenario.description;
+    stages.forEach((button, index) => {
+      if (index === stage) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+      button.classList.toggle("is-complete", index < stage);
+      button.querySelector(".journey-mark").textContent = index < stage ? "✓" : index + 1;
+    });
+    outcome.replaceChildren();
+    controls.replaceChildren();
+
+    if (stage === 0) {
+      conversation.replaceChildren(message("client", scenario.request), message("support", scenario.question));
+      scenario.choices.forEach((option, index) => {
+        demoButton("demo-choice", option.text, () => {
+          choice = index;
+          stage = 1;
+          renderExample(true);
+        });
+      });
+    } else {
+      const complete = stage === 2;
+      conversation.replaceChildren(
+        message("client", complete ? "Как убедиться, что всё работает?" : answer.text),
+        message("support", complete ? scenario.check : answer.reply),
+      );
+      const card = element("div", complete ? "outcome-card success" : "outcome-card");
+      card.tabIndex = -1;
+      card.append(
+        element("small", "", complete ? "Результат примера" : "План действий"),
+        element("strong", "", complete ? scenario.result : answer.plan),
+        element("p", "", complete ? answer.resultDetail : answer.detail),
+      );
+      outcome.append(card);
+      if (!complete) demoButton("demo-next", "Проверить результат", () => {
+        stage = 2;
+        renderExample(true);
+      });
+    }
+    if (moveFocus) (controls.querySelector("button") || outcome.firstElementChild)?.focus();
+  }
+
+  function selectExample(key) {
+    if (!Object.hasOwn(scenarios, key)) return;
+    current = key;
+    stage = 0;
+    choice = 0;
+    renderExample();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectExample(tab.dataset.scenario));
+    tab.addEventListener("keydown", event => {
+      const next = {
+        ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+        Home: 0, End: tabs.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      tabs[next].click();
+      tabs[next].focus();
+    });
+  });
+  stages.forEach(button => button.addEventListener("click", () => {
+    stage = Number(button.dataset.stage);
+    renderExample();
+  }));
+  document.querySelectorAll("[data-scenario-link]").forEach(link => link.addEventListener("click", () => {
+    selectExample(link.dataset.scenarioLink);
+  }));
+  document.querySelector("#replay-demo").addEventListener("click", () => selectExample(current));
+  document.querySelector("#scenario-brief").addEventListener("click", () => {
+    const scenario = scenarios[current];
+    openBrief({ audience: scenario.who, service: scenario.service, template: scenario.brief });
+  });
+  selectExample(Object.hasOwn(scenarios, urlParams.get("scenario")) ? urlParams.get("scenario") : "mobile");
+}
