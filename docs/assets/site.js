@@ -30,8 +30,9 @@ const result = document.querySelector("#brief-result");
 const error = document.querySelector("#brief-error");
 const art = document.querySelector("#art-dialog");
 const submit = form.querySelector('button[type="submit"]');
+const submitLabel = submit.textContent;
 submit.disabled = false;
-const fields = ["brief-name", "brief-email", "task"].map(id => document.getElementById(id));
+const fields = ["task", "brief-name", "brief-email"].map(id => document.getElementById(id));
 let draftKey = "";
 let requestId = "";
 let exampleDraft = "";
@@ -51,7 +52,7 @@ function showEditor() {
 function openBrief({ audience = "", service = "", template = "" } = {}) {
   setMenu(false);
   if (!submit.disabled) {
-    const task = fields[2];
+    const task = form.elements.task;
     if (!template || !task.value.trim() || task.value === exampleDraft) {
       if (audience || preferredAudience) form.elements.who.value = audience || preferredAudience;
       if (service) form.elements.service.value = service;
@@ -76,16 +77,52 @@ document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("c
   const box = dialog.getBoundingClientRect();
   if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
 }));
+
+const gallery = document.querySelector("#gallery-dialog");
+if (gallery) {
+  const links = Array.from(document.querySelectorAll("[data-gallery-image]"));
+  const picture = gallery.querySelector(".gallery-image");
+  const caption = gallery.querySelector("#gallery-title");
+  const count = gallery.querySelector(".gallery-count");
+  let current = 0;
+
+  function showImage(index) {
+    current = (index + links.length) % links.length;
+    const link = links[current];
+    picture.src = link.href;
+    picture.alt = link.querySelector("img").alt;
+    caption.textContent = link.dataset.caption;
+    count.textContent = `${current + 1} из ${links.length}`;
+  }
+
+  links.forEach((link, index) => link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    link.focus({ preventScroll: true });
+    showImage(index);
+    gallery.showModal();
+  }));
+  gallery.querySelectorAll("[data-gallery-step]").forEach(button => {
+    button.hidden = links.length < 2;
+    button.addEventListener("click", () => showImage(current + Number(button.dataset.galleryStep)));
+  });
+  gallery.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    showImage(current + (event.key === "ArrowLeft" ? -1 : 1));
+  });
+}
+
 fields.forEach(field => field.addEventListener("input", () => setFieldError(field, "")));
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (submit.disabled) return;
   error.textContent = "";
-  const [name, email, task] = fields;
+  const [task, name, email] = fields;
   const warnings = [
+    !task.value.trim() ? "Опишите задачу." : "",
     !name.value.trim() ? "Укажите ваше имя." : "",
     !email.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value) ? "Укажите email, например name@example.com." : "",
-    !task.value.trim() ? "Опишите задачу." : "",
   ];
   fields.forEach((field, index) => setFieldError(field, warnings[index]));
   const invalid = warnings.findIndex(Boolean);
@@ -135,7 +172,7 @@ form.addEventListener("submit", async event => {
   } finally {
     fields.forEach(field => { field.readOnly = false; });
     submit.disabled = false;
-    submit.textContent = "Отправить";
+    submit.textContent = submitLabel;
   }
 });
 
