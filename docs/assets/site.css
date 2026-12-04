@@ -13,6 +13,7 @@ a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
 svg { flex: none; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .wrap { width: min(calc(100% - clamp(40px, 9vw, 168px)), 1440px); margin-inline: auto; }
 .skip { position: fixed; top: var(--s8); left: var(--s8); z-index: 8; padding: var(--s12); background: var(--surface); transform: translateY(-180%); }
@@ -66,7 +67,7 @@ h3 { font-size: clamp(23px, 2.2vw, 30px); line-height: 1.16; font-weight: var(--
 }
 .text-link, .text-btn { text-decoration: underline; text-underline-offset: 4px; }
 .text-btn { padding: 0; border: 0; background: transparent; text-align: left; }
-.text-link:hover, .text-btn:hover, .back:hover, .desktop-nav a:hover, .foot > a:last-child:hover { color: var(--action-accent); }
+.text-link:hover, .text-btn:hover, .back:hover, .desktop-nav a:hover, .foot-links a:hover { color: var(--action-accent); }
 .icon-btn, .art-zoom, .telegram-icon {
   display: inline-grid;
   place-items: center;
@@ -96,7 +97,8 @@ footer { border-top: 1px solid var(--divider); }
 .foot .wordmark { font-size: 24px; }
 .foot .wordmark img { width: 24px; }
 .foot > span { color: var(--secondary); font-size: 13px; }
-.foot > a:last-child { display: inline-flex; align-items: center; gap: var(--s8); margin-left: auto; font-size: 14px; }
+.foot-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s16); margin-left: auto; }
+.foot-links a { display: inline-flex; align-items: center; gap: var(--s8); min-height: 44px; font-size: 14px; }
 
 /* Homepage */
 .hero { border-bottom: 1px solid var(--divider); }
@@ -343,6 +345,8 @@ textarea { min-height: 88px; max-height: 35vh; resize: vertical; }
 [aria-invalid="true"] { border-color: var(--error); }
 .hint, .error { font-size: 13px; line-height: 1.4; }
 .hint { color: var(--secondary); }
+.hint a, .privacy-page a { text-decoration: underline; text-underline-offset: 3px; }
+.hint a:hover, .privacy-page a:hover { color: var(--action-accent); }
 .error { margin-top: var(--s4); color: var(--error); }
 .error:empty { display: none; }
 #brief-result { margin-top: var(--s24); }
@@ -353,6 +357,16 @@ textarea { min-height: 88px; max-height: 35vh; resize: vertical; }
 .gallery-image { width: 100%; height: min(62dvh, 640px); object-fit: contain; border-radius: var(--r-card); background: var(--p-stone); }
 .gallery-controls { display: flex; align-items: center; justify-content: center; gap: var(--s12); margin-top: var(--s8); }
 .gallery-count { color: var(--secondary); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.privacy-page { max-width: 760px; padding-top: var(--s48); }
+.privacy-page h1 { font-size: clamp(32px, 5vw, 56px); }
+.privacy-page h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; text-wrap: initial; }
+.privacy-page .kicker { margin-top: var(--s12); }
+.privacy-page section { margin-top: var(--s32); padding-top: var(--s24); border-top: 1px solid var(--divider); }
+.privacy-page section p { margin-top: var(--s12); color: var(--secondary); }
+.privacy-data { display: grid; gap: var(--s16); margin-block: var(--s16); }
+.privacy-data dt { font-weight: 600; }
+.privacy-data dd { margin: var(--s4) 0 0; color: var(--secondary); }
 
 @media (max-width: 939px) {
   .desktop-nav { display: none; }
@@ -413,7 +427,8 @@ textarea { min-height: 88px; max-height: 35vh; resize: vertical; }
   .screen-grid { gap: var(--s32); }
   .screen-preview { height: 340px; }
   .foot { gap: var(--s12); }
-  .foot > span { order: 3; flex-basis: 100%; }
+  .foot > span { flex-basis: 100%; }
+  .foot-links { margin-left: 0; }
   dialog { padding: var(--s16); }
 }
 
